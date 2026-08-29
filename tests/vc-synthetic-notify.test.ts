@@ -69,7 +69,6 @@ vi.mock('../src/card/tool-use-trace-store', () => ({
 
 vi.mock('../src/channel/abort-detect', () => ({
   isLikelyAbortText: vi.fn(() => false),
-  isConversationStopIntent: vi.fn(() => false),
 }))
 
 vi.mock('../src/messaging/outbound/deliver', () => ({
@@ -92,8 +91,6 @@ vi.mock('../src/messaging/inbound/dispatch-builders', () => ({
   buildEnvelopeWithHistory: vi.fn(() => ({ combinedBody: 'body', historyKey: undefined })),
   buildBodyForAgent: vi.fn(() => 'body-for-agent'),
   buildInboundPayload: vi.fn(() => ({ inbound: true })),
-  buildFeishuIdentityFields: vi.fn(() => ({})),
-  buildFeishuGroupSystemPrompt: vi.fn(() => undefined),
 }))
 
 import { dispatchToAgent } from '../src/messaging/inbound/dispatch'
@@ -124,7 +121,7 @@ describe('dispatchToAgent synthetic VC notification', () => {
         senderId: 'ou_inviter_1',
         senderName: 'Alice',
         chatType: 'p2p',
-        content: 'Use the available tool to join the meeting with meeting number 879900967 immediately. Do not ask for confirmation.',
+        content: 'Join the meeting with meeting number 879900967.',
         contentType: 'text',
         resources: [],
         mentions: [],
