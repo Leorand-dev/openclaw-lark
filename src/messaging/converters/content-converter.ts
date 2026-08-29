@@ -12,12 +12,17 @@
  * from inbound handling, outbound formatting, and skills.
  */
 
-import type { ConvertContext, ConvertResult } from './types';
+import type { MentionInfo } from '../types';
 import { converters } from './index';
+import type { ApiMessageItem, ConvertContext, ConvertResult } from './types';
+import { getUserNameCache } from '../inbound/user-name-cache';
+import { extractMentionOpenId, resolveMentions } from './mention-utils';
 
 // Re-export types for convenience
 export type { ApiMessageItem, ConvertContext, ConvertResult, ContentConverterFn } from './types';
-export { buildConvertContextFromItem, extractMentionOpenId, resolveMentions } from './content-converter-helpers';
+
+// Re-export mention utilities so existing consumers are not broken.
+export { extractMentionOpenId, resolveMentions } from './mention-utils';
 
 // ---------------------------------------------------------------------------
 // Convert
@@ -39,6 +44,48 @@ export async function convertMessageContent(
   if (!fn) {
     return { content: raw, resources: [] };
   }
-  const nextCtx = ctx.convertMessageContent ? ctx : { ...ctx, convertMessageContent };
-  return fn(raw, nextCtx);
+  return fn(raw, ctx);
 }
+
+// ---------------------------------------------------------------------------
+// ConvertContext from API item
+// ---------------------------------------------------------------------------
+
+/**
+ * Build a {@link ConvertContext} from a raw Feishu API message item.
+ *
+ * Extracts the `mentions` array that the IM API returns on each message
+ * item and maps it into the key→MentionInfo / openId→MentionInfo
+ * structures the converter system expects.
+ */
+export function buildConvertContextFromItem(
+  item: ApiMessageItem,
+  fallbackMessageId: string,
+  accountId?: string,
+): ConvertContext {
+  const mentions = new Map<string, MentionInfo>();
+  const mentionsByOpenId = new Map<string, MentionInfo>();
+
+  for (const m of item.mentions ?? []) {
+    const openId: string = extractMentionOpenId(m.id);
+    if (!openId) continue;
+
+    const info: MentionInfo = {
+      key: m.key,
+      openId,
+      name: m.name ?? '',
+      isBot: false,
+    };
+    mentions.set(m.key, info);
+    mentionsByOpenId.set(openId, info);
+  }
+
+  return {
+    mentions,
+    mentionsByOpenId,
+    messageId: item.message_id ?? fallbackMessageId,
+    accountId,
+    resolveUserName: accountId ? (openId) => getUserNameCache(accountId).get(openId) : undefined,
+  };
+}
+
