@@ -13,6 +13,7 @@
   },
   "contracts": {
     "tools": [
+      "feishu_ask_user_question",
       "feishu_bitable_app",
       "feishu_bitable_app_table",
       "feishu_bitable_app_table_field",
@@ -41,17 +42,16 @@
       "feishu_search_doc_wiki",
       "feishu_search_user",
       "feishu_sheet",
-      "feishu_task_comment",
-      "feishu_task_subtask",
-      "feishu_task_task",
       "feishu_task_agent",
       "feishu_task_attachment",
+      "feishu_task_comment",
+      "feishu_task_section",
+      "feishu_task_subtask",
+      "feishu_task_task",
       "feishu_task_tasklist",
       "feishu_update_doc",
       "feishu_wiki_space",
-      "feishu_wiki_space_node",
-      "feishu_task_section",
-      "feishu_ask_user_question"
+      "feishu_wiki_space_node"
     ]
   },
   "channelConfigs": {
