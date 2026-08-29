@@ -10,21 +10,20 @@
  */
 
 import type { LarkBrand } from './types';
-import type { DeviceClientAuthentication } from './device-flow';
 import {
-  type StoredUAToken,
   getStoredToken,
-  maskToken,
-  removeStoredToken,
   setStoredToken,
+  removeStoredToken,
   tokenStatus,
+  maskToken,
+  type StoredUAToken,
 } from './token-store';
-import { resolveClientAssertionAudience, resolveOAuthEndpoints } from './device-flow';
+import { resolveOAuthEndpoints } from './device-flow';
 import { larkLogger } from './lark-logger';
 
 const log = larkLogger('core/uat-client');
 import { feishuFetch } from './feishu-fetch';
-import { NeedAuthorizationError, REFRESH_TOKEN_RETRYABLE, TOKEN_RETRY_CODES } from './auth-errors';
+import { REFRESH_TOKEN_RETRYABLE, TOKEN_RETRY_CODES, NeedAuthorizationError } from './auth-errors';
 
 // Re-export for backward compatibility
 export { NeedAuthorizationError };
@@ -33,12 +32,12 @@ export { NeedAuthorizationError };
 // Types
 // ---------------------------------------------------------------------------
 
-export type UATCallOptions = DeviceClientAuthentication & {
+export interface UATCallOptions {
   userOpenId: string;
+  appId: string;
+  appSecret: string;
   domain: LarkBrand;
-};
-
-const CLIENT_ASSERTION_TYPE = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer';
+}
 
 export interface UATStatus {
   authorized: boolean;
@@ -76,25 +75,18 @@ async function doRefreshToken(opts: UATCallOptions, stored: StoredUAToken): Prom
   }
 
   const endpoints = resolveOAuthEndpoints(opts.domain);
-  const assertionAudience = resolveClientAssertionAudience(opts.domain);
+  const requestBody = new URLSearchParams({
+    grant_type: 'refresh_token',
+    refresh_token: stored.refreshToken,
+    client_id: opts.appId,
+    client_secret: opts.appSecret,
+  }).toString();
 
   const callEndpoint = async () => {
-    const requestBody = new URLSearchParams({
-      grant_type: 'refresh_token',
-      refresh_token: stored.refreshToken,
-      client_id: opts.appId,
-    });
-    if (opts.clientAssertionProvider) {
-      const assertion = await opts.clientAssertionProvider.retrieveToken(assertionAudience);
-      requestBody.set('client_assertion_type', CLIENT_ASSERTION_TYPE);
-      requestBody.set('client_assertion', assertion.value);
-    } else {
-      requestBody.set('client_secret', opts.appSecret);
-    }
     const resp = await feishuFetch(endpoints.token, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: requestBody.toString(),
+      body: requestBody,
     });
     return (await resp.json()) as Record<string, unknown>;
   };
