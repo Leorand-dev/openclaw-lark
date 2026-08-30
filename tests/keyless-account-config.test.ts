@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ClawdbotConfig } from 'openclaw/plugin-sdk';
+import type { ClawdbotConfig } from '../src/types/plugin-sdk-types';
 import { probeFeishu } from '../src/channel/probe';
 import { getLarkAccount, isConfigured } from '../src/core/accounts';
 import { LarkClient } from '../src/core/lark-client';
